@@ -8,7 +8,13 @@ import numpy as np
 import pandas as pd
 
 from battery import check_schedule, solve
-from model import Scheduler, train_model
+from model import PRICE_LAGS, USE_TERMINAL_VALUE, Scheduler, train_model
+
+
+def remove_held_out_lags(train_days, validation_days):
+    """Never fit using held-out prices, even as historical input features."""
+    sources = np.asarray(train_days)[:, None] - PRICE_LAGS[None, :]
+    return np.asarray(train_days)[~np.isin(sources, validation_days).any(axis=1)]
 
 
 def load_data(folder):
@@ -76,7 +82,7 @@ def evaluate_week(scheduler, market, indices, eta):
             if runtime > 30 * len(indices):
                 raise TimeoutError("Exceeded 30 * days scheduler seconds")
             states = check_schedule(actions, energy, eta)
-            predicted = scheduler.prices(inputs[0], inputs[1], inputs[2], inputs[5])
+            predicted = scheduler.prices(inputs[0], inputs[1], inputs[2], inputs[5], inputs[8])
             # Actual prices are accessed only after choosing the day's actions.
             actual = market["price"][index + 7]
             p = np.asarray(actions).ravel()
@@ -113,6 +119,8 @@ def summarize(weekly, actions, seeds, eta, epochs, learning_rate):
     average = valid.mean() if eligible else np.nan
     return pd.DataFrame([dict(
         model="MLP", eta=eta, epochs=epochs, learning_rate=learning_rate,
+        input_features=194, price_lags=",".join(map(str, PRICE_LAGS)),
+        terminal_value_enabled=USE_TERMINAL_VALUE,
         seeds=",".join(map(str, seeds)), weeks=len(oracle_rows),
         days=int(oracle_rows.days.sum()), eligible=eligible,
         failed_weeks=int((weekly.status != "passed").sum()),
@@ -153,10 +161,15 @@ def main():
         held_out = [w for w in range(len(weeks)) if w % 5 == fold]
         train_days = np.concatenate([week for w, week in enumerate(weeks) if w % 5 != fold])
         validation = np.concatenate([weeks[w] for w in held_out])
+        # A fitting day immediately after a held-out week can otherwise use
+        # that week's target prices as inputs. Exclude such fitting days.
+        candidates = len(train_days)
+        train_days = remove_held_out_lags(train_days, validation)
         assert not np.intersect1d(train_days, validation).size
         evaluated.extend(validation.tolist())
         print(f"\nFold {fold + 1}/5: {len(train_days)} fitting days, "
-              f"{len(validation)} held-out days", flush=True)
+              f"{len(validation)} held-out days; "
+              f"excluded {candidates - len(train_days)} fitting days with held-out lags", flush=True)
         # The same continuous-week oracle is shared by all random seeds.
         oracles = {w: solve(market["price"][weeks[w] + 7].ravel(), eta=args.eta)
                    for w in held_out}

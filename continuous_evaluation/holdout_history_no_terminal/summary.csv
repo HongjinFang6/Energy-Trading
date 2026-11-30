@@ -1,0 +1,2 @@
+model,eta,epochs,learning_rate,input_features,price_lags,terminal_value_enabled,seeds,test_runs,days,eligible,failed_runs,mean_revenue,std_revenue,worst_seed_revenue,oracle_revenue,oracle_upper_bound,oracle_certified,oracle_capture_pct,mean_regret,price_mae,price_rmse,training_days,split
+MLP,1.0,2000,0.001,194,"1,2,3,7",False,"42,77,123",1,74,True,0,15872.731783333336,72.77583259278876,15828.977150000002,17142.3456875,17142.3456875,True,92.59369792611024,1269.6139041666647,10.71503898031936,13.74505546497481,292,chronological_80_20

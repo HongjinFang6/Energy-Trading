@@ -79,7 +79,14 @@ def fit_direct_policy(
 
     result = differential_evolution(
         objective,
-        bounds=[(-3.0, 3.0)] * 6,
+        bounds=[
+            (-3.0, 3.0),  # Bias
+            (-3.0, 3.0),  # Forecast load
+            (-3.0, 3.0),  # Historical price
+            (-3.0, 3.0),  # Hour sine
+            (-3.0, 3.0),  # Hour cosine
+            (-3.0, 0.0),  # Stored-energy feedback
+        ],
         maxiter=maxiter,
         popsize=6,
         rng=np.random.default_rng(seed),

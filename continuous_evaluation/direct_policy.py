@@ -88,7 +88,7 @@ class DirectScheduler:
         ).copy()
 
         if self.theta.shape != (10,):
-            raise ValueError("Expected six policy parameters.")
+            raise ValueError("Expected ten policy parameters.")
 
         if not np.isfinite(self.theta).all():
             raise ValueError("Parameters must be finite.")

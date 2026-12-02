@@ -16,7 +16,7 @@ def fit_direct_policy(
     training_days,
     eta,
     seed,
-    maxiter=30,
+    maxiter=100,
     tol=0.01,
     use_lookahead=True,
 ):

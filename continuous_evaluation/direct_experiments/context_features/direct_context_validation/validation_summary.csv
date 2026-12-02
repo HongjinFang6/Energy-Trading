@@ -1,0 +1,2 @@
+configuration,eligible,maxiter,tol,mean_validation_revenue,std_validation_revenue
+standard,True,30,0.01,17644.122926439984,268.93168244732254

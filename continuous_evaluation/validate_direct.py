@@ -45,6 +45,12 @@ def main():
 
     args = parser.parse_args()
 
+    args.output = (
+        Path(__file__).resolve().parent
+        / "direct_experiments"
+        / args.output
+    )
+    
     seeds = list(dict.fromkeys(args.seeds))
 
     market = load_data(args.data_dir)

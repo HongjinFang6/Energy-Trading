@@ -156,6 +156,12 @@ def main():
 
     args = parser.parse_args()
 
+    args.output = (
+        Path(__file__).resolve().parent
+        / "direct_experiments"
+        / args.output
+    )
+    
     if args.maxiter < 1:
         parser.error("maxiter must be positive.")
 
@@ -203,6 +209,10 @@ def main():
             eta=args.eta,
             seed=seed,
             training_days=len(training_days),
+            maxiter=args.maxiter,
+            tol=args.tol,
+            use_lookahead=True,
+            feature_version="lookahead_4h_v1",
         )
 
         scheduler = DirectScheduler(theta, args.eta)
@@ -239,6 +249,10 @@ def main():
             "model": "DirectPolicy",
             "seed": seed,
             "eta": args.eta,
+            "maxiter": args.maxiter,
+            "tol": args.tol,
+            "use_lookahead": True,
+            "feature_version": "lookahead_4h_v1",
             "training_days": len(training_days),
             "testing_days": len(testing_days),
             "training_mean_daily_revenue": training_daily_revenue,

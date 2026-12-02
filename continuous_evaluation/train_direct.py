@@ -16,7 +16,9 @@ def fit_direct_policy(
     training_days,
     eta,
     seed,
-    maxiter,
+    maxiter=30,
+    tol=0.01,
+    use_lookahead=True,
 ):
     cached_features = []
 
@@ -69,33 +71,42 @@ def fit_direct_policy(
         return -total_revenue / len(training_days)
 
     theta_initial = np.array([
-        0.0,
-        -1.0,
-        -0.5,
-        0.0,
-        0.0,
-        -0.5,
+        0.0,   # Bias
+        -1.0,  # Relative forecast load
+        -0.5,  # Relative historical price
+        0.0,   # First sine
+        0.0,   # First cosine
+        0.0,   # Second sine
+        0.0,   # Second cosine
+        0.0,   # Future upside
+        0.0,   # Future downside
+        -0.5,  # Stored energy
     ])
+
+    parameter_bounds = (
+        [(-3.0, 3.0)] * 9
+        + [(-3.0, 0.0)]
+    )
+
+    if not use_lookahead:
+        parameter_bounds[7] = (0.0, 0.0)
+        parameter_bounds[8] = (0.0, 0.0)
 
     result = differential_evolution(
         objective,
-        bounds=[
-            (-3.0, 3.0),  # Bias
-            (-3.0, 3.0),  # Forecast load
-            (-3.0, 3.0),  # Historical price
-            (-3.0, 3.0),  # Hour sine
-            (-3.0, 3.0),  # Hour cosine
-            (-3.0, 0.0),  # Stored-energy feedback
-        ],
+        bounds=parameter_bounds,
         maxiter=maxiter,
         popsize=6,
+        tol=tol,
         rng=np.random.default_rng(seed),
         polish=False,
         x0=theta_initial,
         disp=True,
     )
 
-    print(result.message)
+    print("Generations:", result.nit)
+    print("Objective evaluations:", result.nfev)
+    print("Termination:", result.message)
 
     if not np.isfinite(result.fun):
         raise RuntimeError("Training produced a nonfinite objective.")
@@ -129,6 +140,12 @@ def main():
         "--maxiter",
         type=int,
         default=30,
+    )
+
+    parser.add_argument(
+        "--tol",
+        type=float,
+        default=0.001,
     )
 
     parser.add_argument(
@@ -174,6 +191,8 @@ def main():
             args.eta,
             seed,
             args.maxiter,
+            tol=args.tol,
+            use_lookahead=True,
         )
 
         fit_seconds = perf_counter() - started

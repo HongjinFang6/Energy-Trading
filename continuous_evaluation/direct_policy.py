@@ -12,16 +12,20 @@ def market_features(net_load_forecast, past_prices):
     )
 
     if history.shape != (24, 7):
-        raise ValueError("Expected historical prices with shape (24, 7).")
+        raise ValueError(
+            "Expected historical prices with shape (24, 7)."
+        )
 
     if not np.isfinite(forecast).all():
-        raise ValueError("Forecast contains nonfinite values.")
+        raise ValueError("Forecast must be finite.")
 
     if not np.isfinite(history).all():
-        raise ValueError("Historical prices contain nonfinite values.")
+        raise ValueError("Historical prices must be finite.")
 
+    # Average historical price for each hour.
     historical_profile = history.mean(axis=1)
 
+    # Existing relative-profile features.
     load_z = (
         (forecast - forecast.mean())
         / max(forecast.std(), 1e-8)
@@ -34,12 +38,46 @@ def market_features(net_load_forecast, past_prices):
 
     hours = np.arange(24)
 
+    # New look-ahead features.
+    future_upside = np.zeros(24)
+    future_downside = np.zeros(24)
+
+    lookahead_hours = 4
+    price_scale = 50.0
+
+    for t in range(24):
+        stop = min(
+            24,
+            t + lookahead_hours + 1,
+        )
+
+        future_profile = historical_profile[
+            t + 1 : stop
+        ]
+
+        if future_profile.size == 0:
+            continue
+
+        future_upside[t] = (
+            future_profile.max()
+            - historical_profile[t]
+        ) / price_scale
+
+        future_downside[t] = (
+            historical_profile[t]
+            - future_profile.min()
+        ) / price_scale
+
     return np.column_stack([
         np.ones(24),
         load_z,
         price_z,
         np.sin(2 * np.pi * hours / 24),
         np.cos(2 * np.pi * hours / 24),
+        np.sin(4 * np.pi * hours / 24),
+        np.cos(4 * np.pi * hours / 24),
+        future_upside,
+        future_downside,
     ])
 
 class DirectScheduler:
@@ -49,7 +87,7 @@ class DirectScheduler:
             dtype=float,
         ).copy()
 
-        if self.theta.shape != (6,):
+        if self.theta.shape != (10,):
             raise ValueError("Expected six policy parameters.")
 
         if not np.isfinite(self.theta).all():
@@ -70,14 +108,14 @@ class DirectScheduler:
         schedule = np.zeros(24)
         energy = float(initial_energy)
 
-        market_scores = features @ self.theta[:5]
+        market_scores = features @ self.theta[:9]
 
         for t in range(24):
             energy_feature = 2 * energy / 5.0 - 1
 
             score = (
                 market_scores[t]
-                + self.theta[5] * energy_feature
+                + self.theta[9] * energy_feature
             )
 
             proposed_action = 2.5 * np.tanh(score)

@@ -139,13 +139,13 @@ def main():
     parser.add_argument(
         "--maxiter",
         type=int,
-        default=30,
+        default=100,
     )
 
     parser.add_argument(
         "--tol",
         type=float,
-        default=0.001,
+        default=0.01,
     )
 
     parser.add_argument(

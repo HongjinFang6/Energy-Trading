@@ -1,0 +1,2 @@
+configuration,eligible,maxiter,tol,mean_validation_revenue,std_validation_revenue
+context_levels_longer_search,True,100,0.01,17619.556917370264,320.07421025334276

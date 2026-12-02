@@ -1,0 +1,3 @@
+configuration,eligible,maxiter,tol,mean_validation_revenue,std_validation_revenue
+baseline,True,100,0.01,17352.483643218042,379.49809052192495
+lookahead_4h,True,100,0.01,17117.227660098622,942.0108604333791

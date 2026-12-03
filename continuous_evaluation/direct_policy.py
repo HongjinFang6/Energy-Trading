@@ -1,6 +1,6 @@
 import numpy as np
 
-def market_features(net_load_forecast, past_prices):
+def market_features(net_load_forecast, past_prices, use_price_direction=False):
     forecast = np.asarray(
         net_load_forecast,
         dtype=float,
@@ -68,7 +68,7 @@ def market_features(net_load_forecast, past_prices):
             - future_profile.min()
         ) / price_scale
 
-    return np.column_stack([
+    features = np.column_stack([
         np.ones(24),
         load_z,
         price_z,
@@ -80,6 +80,14 @@ def market_features(net_load_forecast, past_prices):
         future_downside,
     ])
 
+    if use_price_direction:
+        direction = np.zeros(24)
+        hourly_changes = np.diff(history, axis=0)
+        direction[:-1] = np.sign(hourly_changes).mean(axis=1)
+        features = np.column_stack((features, direction))
+
+    return features
+
 class DirectScheduler:
     def __init__(self, theta, eta=1.0):
         self.theta = np.asarray(
@@ -87,8 +95,8 @@ class DirectScheduler:
             dtype=float,
         ).copy()
 
-        if self.theta.shape != (10,):
-            raise ValueError("Expected six policy parameters.")
+        if self.theta.shape not in ((10,), (11,)):
+            raise ValueError("Expected 10 or 11 policy parameters.")
 
         if not np.isfinite(self.theta).all():
             raise ValueError("Parameters must be finite.")
@@ -108,14 +116,14 @@ class DirectScheduler:
         schedule = np.zeros(24)
         energy = float(initial_energy)
 
-        market_scores = features @ self.theta[:9]
+        market_scores = features @ self.theta[:-1]
 
         for t in range(24):
             energy_feature = 2 * energy / 5.0 - 1
 
             score = (
                 market_scores[t]
-                + self.theta[9] * energy_feature
+                + self.theta[-1] * energy_feature
             )
 
             proposed_action = 2.5 * np.tanh(score)
@@ -159,9 +167,11 @@ class DirectScheduler:
         past_realized_net_load,
         past_realized_da_prices,
     ):
+
         features = market_features(
             net_load_forecast,
             past_realized_da_prices,
+            use_price_direction=(self.theta.size == 11),
         )
 
         return self.schedule_from_features(

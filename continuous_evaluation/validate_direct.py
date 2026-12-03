@@ -43,6 +43,12 @@ def main():
         default="later",
     )
 
+    parser.add_argument(
+        "--compare-price-direction",
+        action="store_true",
+        help="Compare the four-hour policy with and without price direction.",
+    )
+
     args = parser.parse_args()
 
     seeds = list(dict.fromkeys(args.seeds))
@@ -111,6 +117,24 @@ def main():
         },
     ]
 
+    if args.compare_price_direction:
+        configurations = [
+            {
+                "name": "lookahead_4h",
+                "use_lookahead": True,
+                "use_price_direction": False,
+                "maxiter": 100,
+                "tol": 0.01,
+            },
+            {
+                "name": "lookahead_4h_direction",
+                "use_lookahead": True,
+                "use_price_direction": True,
+                "maxiter": 100,
+                "tol": 0.01,
+            },
+        ]
+
     args.output.mkdir(
         parents=True,
         exist_ok=True,
@@ -137,6 +161,7 @@ def main():
                     configuration["maxiter"],
                     tol=configuration["tol"],
                     use_lookahead=configuration["use_lookahead"],
+                    use_price_direction=configuration.get("use_price_direction", False),
                 )
             )
 

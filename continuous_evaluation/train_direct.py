@@ -19,6 +19,7 @@ def fit_direct_policy(
     maxiter=30,
     tol=0.01,
     use_lookahead=True,
+    use_price_direction=False,
 ):
     cached_features = []
 
@@ -34,6 +35,7 @@ def fit_direct_policy(
             market_features(
                 inputs[5],
                 inputs[8],
+                use_price_direction=use_price_direction,
             )
         )
 
@@ -87,6 +89,11 @@ def fit_direct_policy(
         [(-3.0, 3.0)] * 9
         + [(-3.0, 0.0)]
     )
+
+    if use_price_direction:
+        # Insert the direction weight immediately before stored energy.
+        theta_initial = np.insert(theta_initial, -1, 0.0)
+        parameter_bounds.insert(-1, (-3.0, 3.0))
 
     if not use_lookahead:
         parameter_bounds[7] = (0.0, 0.0)
@@ -154,7 +161,15 @@ def main():
         default=Path("direct_results"),
     )
 
+    parser.add_argument("--use-price-direction", action="store_true")
+
     args = parser.parse_args()
+
+    feature_version = (
+        "lookahead_4h_direction_v1"
+        if args.use_price_direction
+        else "lookahead_4h_v1"
+    )
 
     if args.maxiter < 1:
         parser.error("maxiter must be positive.")
@@ -193,6 +208,7 @@ def main():
             args.maxiter,
             tol=args.tol,
             use_lookahead=True,
+            use_price_direction=args.use_price_direction,
         )
 
         fit_seconds = perf_counter() - started
@@ -203,6 +219,8 @@ def main():
             eta=args.eta,
             seed=seed,
             training_days=len(training_days),
+            use_price_direction=args.use_price_direction,
+            feature_version=feature_version,
         )
 
         scheduler = DirectScheduler(theta, args.eta)
@@ -246,6 +264,8 @@ def main():
             "oracle_revenue": oracle["revenue"],
             "oracle_certified": certified,
             "oracle_capture_pct": capture,
+            "use_price_direction": args.use_price_direction,
+            "feature_version": feature_version,
             **result,
         })
 

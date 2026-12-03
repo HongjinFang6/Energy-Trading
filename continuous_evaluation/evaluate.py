@@ -82,7 +82,17 @@ def evaluate_week(scheduler, market, indices, eta):
             if runtime > 30 * len(indices):
                 raise TimeoutError("Exceeded 30 * days scheduler seconds")
             states = check_schedule(actions, energy, eta)
-            predicted = scheduler.prices(inputs[0], inputs[1], inputs[2], inputs[5], inputs[8])
+            price_method = getattr(scheduler, "prices", None)
+            if callable(price_method):
+                predicted = price_method(
+                    inputs[0],
+                    inputs[1],
+                    inputs[2],
+                    inputs[5],
+                    inputs[8],
+                )
+            else:
+                predicted = np.full(24, np.nan)
             # Actual prices are accessed only after choosing the day's actions.
             actual = market["price"][index + 7]
             p = np.asarray(actions).ravel()

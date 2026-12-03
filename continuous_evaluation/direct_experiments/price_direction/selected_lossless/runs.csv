@@ -1,0 +1,4 @@
+model,seed,eta,training_days,testing_days,training_mean_daily_revenue,fit_seconds,oracle_revenue,oracle_certified,oracle_capture_pct,use_price_direction,feature_version,status,revenue,seconds,error
+DirectPolicy,42,1.0,292,74,346.05587291643286,104.76750097900003,17142.3456875,True,93.40580237235413,True,lookahead_4h_direction_v1,passed,16011.945534852022,0.0251032410001244,
+DirectPolicy,77,1.0,292,74,345.97418175156304,83.89735816400025,17142.3456875,True,94.59548527624777,True,lookahead_4h_direction_v1,passed,16215.885090822558,0.02489481300153784,
+DirectPolicy,123,1.0,292,74,344.64758321317737,46.75343923000037,17142.3456875,True,92.82459757216661,True,lookahead_4h_direction_v1,passed,15912.313398851533,0.025414782999177987,

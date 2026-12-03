@@ -1,0 +1,4 @@
+configuration,seed,eta,maxiter,tol,fitting_days,validation_days,training_mean_daily_revenue,status,revenue,seconds,error
+context_levels_longer_search,42,1.0,100,0.01,233,59,342.42408380188965,passed,17446.319264910446,0.015690642999516058,
+context_levels_longer_search,77,1.0,100,0.01,233,59,346.05943124917695,passed,17423.440820223237,0.019488894999540207,
+context_levels_longer_search,123,1.0,100,0.01,233,59,344.1424112460748,passed,17988.910666977103,0.015118013998971946,
